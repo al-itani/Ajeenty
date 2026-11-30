@@ -55,6 +55,9 @@ html.compact .heat-sub{display:none}
 :root[dir="ltr"] .sec-head .alt{text-align:left}
 :root[dir="rtl"] .sec-head .alt{text-align:right}
 .sec-note{margin:12px 0 0;max-width:40em;color:var(--ink-2)}
+.sec-fine{margin:10px 0 0;max-width:44em;font-size:13.5px;line-height:1.5;color:var(--ink-2);opacity:.85}
+.nw{white-space:nowrap}
+.inc{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--ink-2)}
 .sec-jr{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;max-width:44em;padding:12px 16px;border-radius:12px;background:var(--flour);font-size:15px;line-height:1.5;color:var(--ink-2)}
 .sec-jr svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--terra)}
 .sec-jr b{font-weight:600;color:var(--ink)}

@@ -37,10 +37,10 @@ const T = {
     questions:'Questions about your order?', backMenu:'Back to menu', yourOrder:'Your order', ordered:id=>`Order ${id} sent.`, waPhone:'Phone:', waNote:'Notes:', waId:'Order no.:',
     bothNote:'After you send, WhatsApp opens with your order and its number. Press send there too so we see it right away.', tkWaHint:'WhatsApp didn’t open? Send us the same order there so we see it right away.',
     errSendWa:'We couldn’t save your order online, so it opened in WhatsApp instead. Press send there and we’ll take it from there.',
-    promoTag:'−15% delivery', promoRow:'With delivery now, 15% off', promoApplied:'Happy hour: 15% off this delivery order.',
+    promoTag:'−15% delivery', promoRow:'With delivery now, 15% off', promoApplied:'Happy hour: 15% off this delivery order.', promoAppliedCombo:'Happy hour: 15% off the non-combo items in this delivery order. Combos stay at their combo price.',
     promoNudge:s=>`Choose Delivery and save ${s} LBP. Happy hour runs until 6:30 PM.`, switchDelivery:'Switch to Delivery',
     promoEnded:'Happy hour ended at 6:30 PM, so this order is back to the full price. Press Send order again to order.',
-    waPromo:'November happy hour: 15% off delivery', tkPromo:'15% off, happy hour'
+    waPromo:'November happy hour: 15% off delivery', waPromoCombo:'November happy hour: 15% off delivery, not on combos', comboFull:'combo, full price', tkPromo:'15% off, happy hour'
   },
   ar:{
     skip:'انتقل للمنيو', h1:'المنيو', title:'المنيو | عجينتي، راس النبع، بيروت',
@@ -69,10 +69,10 @@ const T = {
     questions:'عندك سؤال عن طلبك؟', backMenu:'رجوع عالمنيو', yourOrder:'طلبك', ordered:id=>`انبعت الطلب ${id}.`, waPhone:'التلفون:', waNote:'ملاحظات:', waId:'رقم الطلب:',
     bothNote:'بعد ما تبعت، بيفتح الواتساب وطلبك ورقمه مكتوبين. اكبس ابعت هونيك كمان لنشوفه دغري.', tkWaHint:'ما فتح الواتساب؟ ابعتلنا نفس الطلب هونيك لنشوفه دغري.',
     errSendWa:'ما قدرنا نحفظ طلبك أونلاين، فانفتح عالواتساب. اكبس ابعت هونيك ونحنا منكمّل.',
-    promoTag:'−15% دليفري', promoRow:'مع الدليفري هلّق، خصم 15%', promoApplied:'عرض بعد الضهر: خصم 15% على طلب الدليفري هيدا.',
+    promoTag:'−15% دليفري', promoRow:'مع الدليفري هلّق، خصم 15%', promoApplied:'عرض بعد الضهر: خصم 15% على طلب الدليفري هيدا.', promoAppliedCombo:'عرض بعد الضهر: خصم 15% عالأصناف يلي مش كومبو بطلب الدليفري هيدا. الكومبو بتبقى بسعر الكومبو.',
     promoNudge:s=>`نقّي «دليفري» وبتوفّر ${s} ل.ل. العرض لـ 6:30 المسا.`, switchDelivery:'حوّل عالدليفري',
     promoEnded:'خلص العرض الساعة 6:30 المسا، فرجع الطلب عالسعر الكامل. اكبس «ابعت الطلب» مرة تانية لتطلب.',
-    waPromo:'عرض تشرين التاني: خصم 15% عالدليفري', tkPromo:'خصم 15%، عرض بعد الضهر'
+    waPromo:'عرض تشرين التاني: خصم 15% عالدليفري', waPromoCombo:'عرض تشرين التاني: خصم 15% عالدليفري، مش عالكومبو', comboFull:'كومبو، سعر كامل', tkPromo:'خصم 15%، عرض بعد الضهر'
   }
 };
 const HEAT = [
@@ -90,7 +90,27 @@ const I = (id,en,ar,p,art,o={}) => ({id,en,ar,p:Array.isArray(p)?p:[p],art,...o}
 // isn't exactly half; null means that size isn't sold. A plain number is the dozen, halved for the half.
 const D = (id,en,ar,dz,art,o={}) => I(id,en,ar,Array.isArray(dz)?dz:[dz/2,dz],art,{sz:1,...o});
 const MIX = {en:'Special mix', ar:'خلطة خاصة', p:0};   // free option on the ftayir
+// A combo: one fixed price, a line saying what's inside, drawn as a platter of up to 4 of its pieces
+const C = (id,en,ar,p,ien,iar,on,tag) => I(id,en,ar,p,{k:'combo',on},{combo:1,inc:{en:ien,ar:iar},...(tag?{tag}:{})});
+const VEG = {en:'Free vegetables', ar:'خضرة مجانية'};   // every breakfast combo
+const ZA = {k:'round',t:'zaatar'}, AK = {k:'round',t:'akawi'}, LA = {k:'round',t:'lahm'}, SP = {k:'tri',f:'spinach'}, TM = {k:'boat',f:'lahm',slit:1};
+const COMBO_FINE = {
+  en:'Combo contents are fixed. Single pastries and the Shakhtoura flavour are chosen by AJEENTY from what’s freshest that day. Combo prices can’t be combined with other discounts or offers. Delivery fee is paid separately.',
+  ar:'محتوى الكومبو ثابت. قطع المعجنات ونكهة الشختورة بتختارها عجينتي حسب الأطزج بهيداك اليوم. أسعار الكومبو ما بتنجمع مع أي خصم أو عرض تاني. كلفة التوصيل على حدة.'
+};
 const MENU = [
+  // Combo offers (Nov 30 combo sheet). Fixed contents, combo price only. inc = what's inside, tag = a pill under the name.
+  S('combos','Combo offers','عروض الكومبو','Fixed combos, baked fresh when you order. Drinks aren’t included: add them from the menu.','كومبو ثابتة، بتنخبز طازة عند الطلب. المشروبات مش محسوبة، زيدها من المنيو.',[
+    C('combo-bf-2','Breakfast for 2–3','فطور لـ 2-3 أشخاص',920000,'1 zaatar, 1 akkawi, 1 cocktail, 1 large spinach, 1 Shakhtoura, 2 single pastries','1 زعتر، 1 عكاوي، 1 كوكتيل، 1 سبانخ كبير، 1 شختورة، 2 قطع معجنات',[ZA,AK,{k:'boat',f:'spinach',d:'j'},SP],VEG),
+    C('combo-bf-3','Breakfast for 3–4','فطور لـ 3-4 أشخاص',1620000,'2 zaatar, 2 akkawi, 1 cocktail, 2 large spinach, 2 Shakhtoura, 4 single pastries','2 زعتر، 2 عكاوي، 1 كوكتيل، 2 سبانخ كبير، 2 شختورة، 4 قطع معجنات',[ZA,AK,{k:'round',split:['zaatar','keshek','cheese']},SP],VEG),
+    C('combo-bf-4','Breakfast for 4–6','فطور لـ 4-6 أشخاص',1700000,'3 zaatar, 2 akkawi, 1 keshek, 1 cocktail, half dozen spinach, 2 Shakhtoura','3 زعتر، 2 عكاوي، 1 كشك، 1 كوكتيل، نص دزينة سبانخ، 2 شختورة',[ZA,{k:'round',t:'keshek'},{k:'boat',f:'mhammara',d:'j'},SP],VEG),
+    C('combo-bf-8','Breakfast for 8–10','فطور لـ 8-10 أشخاص',3100000,'5 zaatar, 4 akkawi, 2 keshek, 2 cocktail, 1 dozen spinach, 3 Shakhtoura','5 زعتر، 4 عكاوي، 2 كشك، 2 كوكتيل، دزينة سبانخ، 3 شختورة',[ZA,AK,{k:'round',t:'keshek'},{k:'boat',f:'spinach',d:'j'}],VEG),
+    C('combo-lunch-1','Lunch for 1','غداء لشخص واحد',500000,'1 Trabolsiyeh meat, 1 lahme bi ajeen','1 طرابلسية لحمة، 1 لحم بعجين',[TM,LA]),
+    C('combo-lunch-2','Lunch for 2–3','غداء لـ 2-3 أشخاص',1150000,'1 lahme bi ajeen, 1 Trabolsiyeh meat, 1 akkawi, 2 large spinach, 1 Shakhtoura','1 لحم بعجين، 1 طرابلسية لحمة، 1 عكاوي، 2 سبانخ كبير، 1 شختورة',[LA,TM,AK,SP]),
+    C('combo-lunch-6','Lunch for 6–7','غداء لـ 6-7 أشخاص',1850000,'2 lahme bi ajeen, 2 Trabolsiyeh meat, 1 tomato, onion & cheese, half dozen spinach, half dozen sfiha, 1 Shakhtoura','2 لحم بعجين، 2 طرابلسية لحمة، 1 بندورة وبصل وجبنة، نص دزينة سبانخ، نص دزينة صفيحة، 1 شختورة',[LA,TM,{k:'sq'},SP]),
+    C('combo-office','Office Pack (6–8 people)','باقة المكتب (6-8 أشخاص)',2350000,'3 zaatar, 3 akkawi, 1 keshek, 2 Trabolsiyeh meat, 3 Shakhtoura, half dozen spinach','3 زعتر، 3 عكاوي، 1 كشك، 2 طرابلسية لحمة، 3 شختورة، نص دزينة سبانخ',[ZA,AK,TM,{k:'boat',f:'spinach',d:'j'}]),
+    C('combo-student','Student Combo (2 people)','كومبو الطلاب (شخصين)',780000,'2 zaatar, 1 akkawi, 1 large spinach, 1 Nutella manousheh','2 زعتر، 1 عكاوي، 1 سبانخ كبير، 1 منقوشة نوتيلا',[ZA,AK,SP])
+  ]),
   S('manakish','Manakish','مناقيش','Fresh from the oven.','طازة من الفرن.',[
     I('akawi','Cheese akawi','جبنة عكاوي',[250000,320000],{k:'round',t:'akawi'}),
     I('thyme','Thyme','زعتر',[80000,110000],{k:'round',t:'zaatar'}),
@@ -315,6 +335,13 @@ function artBox(sp, seed) {
   [[27,44],[50,44],[73,44],[27,70],[50,70],[73,70]].forEach(([x,y],i) => { s += `<g transform="translate(${x} ${y}) scale(.25) translate(-50 -50)">${art({k:'round',t:sp.t}, seed+'/'+i)}</g>`; });
   return s;
 }
+function artCombo(sp, seed) {
+  const n = sp.on.length;
+  const at = n === 2 ? [[30,50],[70,50]] : n === 3 ? [[31,36],[69,36],[50,70]] : [[31,32],[69,32],[31,68],[69,68]];
+  const sc = n === 2 ? .56 : n === 3 ? .5 : .46;
+  let s = `<circle cx="50" cy="51.5" r="48" fill="#000" opacity=".12"/><circle cx="50" cy="50" r="48" fill="#C8995F"/><circle cx="50" cy="50" r="43.5" fill="#B5864F"/>`;
+  return s + sp.on.map((p,i) => `<g transform="translate(${at[i][0]} ${at[i][1]}) scale(${sc}) translate(-50 -50)">${art(p, seed+'/'+i)}</g>`).join('');
+}
 function artMixed(sp, seed) {
   return [[{k:'tri',f:'spinach'},30,33],[{k:'moon'},70,30],[{k:'round',t:'zaatar'},31,69],[{k:'sq'},69,68]].map(([p,x,y],i) => `<g transform="translate(${x} ${y}) scale(.5) translate(-50 -50)">${art(p, seed+'/'+i)}</g>`).join('');
 }
@@ -337,6 +364,7 @@ function art(sp, seed, c) {
     case 'cluster': return artCluster(sp, seed);
     case 'box': return artBox(sp, seed);
     case 'mixed': return artMixed(sp, seed);
+    case 'combo': return artCombo(sp, seed);
     case 'can': return artCan(c);
     case 'juice': return artJuice(c);
     case 'bottle': return artBottle(c);
@@ -414,8 +442,12 @@ const count = () => state.tray.reduce((a,l) => a + l.q, 0);
 const unit = l => ITEMS[l.id].p[l.v] + (l.j ? JREESH : 0) + (l.x ? ITEMS[l.id].x.p : 0);
 const total = () => state.tray.reduce((a,l) => a + unit(l)*l.q, 0);
 // November offer (AJ.promo in common.js): delivery orders between 3 PM and the 6:30 PM last order pay 15% less.
-const promoTotal = () => AJ.promo.price(total());
-const promoFor = type => type === 'delivery' && AJ.promo.on();
+// Combo prices can't be combined with other offers, so the 15% only applies to the non-combo items.
+const comboSum = () => state.tray.reduce((a,l) => a + (ITEMS[l.id].combo ? unit(l)*l.q : 0), 0);
+const promoBase = () => total() - comboSum();
+const hasCombo = () => state.tray.some(l => ITEMS[l.id].combo);
+const promoTotal = () => comboSum() + (promoBase() > 0 ? AJ.promo.price(promoBase()) : 0);
+const promoFor = type => type === 'delivery' && AJ.promo.on() && promoBase() > 0;
 const variantName = (it, v, lg=L()) => it.p.length === 2 ? T[lg][it.sz ? (v ? 'dozen' : 'halfDozen') : (v ? 'mashrouha' : 'manoushe')] : '';
 function lineName(l, lg=L()) {
   const it = ITEMS[l.id];
@@ -431,11 +463,11 @@ function lineName(l, lg=L()) {
 function orderText(lg = L(), d = null, id = '') {
   const W = T[lg], out = [W.waHead];
   if (id) out.push(`${W.waId} ${id}`);
-  out.push(...state.tray.map(l => `• ${l.q}× ${lineName(l, lg)}`));
+  out.push(...state.tray.map(l => `• ${l.q}× ${lineName(l, lg)}${d && d.promo && ITEMS[l.id].combo ? ` (${W.comboFull})` : ''}`));
   if (d) {
     out.push('', `${W.waName} ${d.name}`, `${W.waPhone} ${d.phone}`, `${W.waHow} ${d.type === 'delivery' ? W.delivery : W.pickup}`);
     out.push(d.type === 'delivery' ? `${W.waAddr} ${d.address}` : `${W.waTime} ${d.timeLabel}`);
-    if (d.promo) out.push(`🏷️ ${W.waPromo}`);
+    if (d.promo) out.push(`🏷️ ${hasCombo() ? W.waPromoCombo : W.waPromo}`);
     if (d.note) out.push(`${W.waNote} ${d.note}`);
   }
   return out.join('\n');
@@ -445,6 +477,7 @@ const waHref = (d, id = '') => waLink(orderText(L(), d, id));
 
 /* ---------------- render ---------------- */
 const menuEl = $('#menu'), catsEl = $('#catsIn'), catsBar = $('#cats');
+const nw = s => esc(s).replace(/(\d+[–-]\d+)/g, '<span class="nw" dir="ltr">$1</span>');   // keeps "2–3" on one line
 function card(it) {
   const lg = L(), other = lg === 'en' ? 'ar' : 'en';
   const vs = it.p.map((p, v) => [p, v]).filter(([p]) => p != null);   // only sizes this item really comes in
@@ -454,6 +487,7 @@ function card(it) {
   const tags = [];
   if (it.jr) tags.push(t('jreeshDough'));
   if (solo && it.p.length === 2) tags.push(variantName(it, vs[0][1]));   // e.g. large spinach only comes as a man'oushe
+  if (it.tag) tags.push(it.tag[lg]);
   if (it.id === 'soujouk-ch') tags.push(lg === 'en' ? 'Pictured: mashrouha' : 'بالصورة: مشروحة');
   const ctl = (v, p) => {
     const vn = variantName(it, v);
@@ -470,11 +504,11 @@ function card(it) {
     return `<div class="opt">${vn ? `<span class="vl">${esc(vn)}</span><span class="dots" aria-hidden="true"></span>` : ''}${price(p + xp)}${ctl(v, p + xp)}</div>`;
   }).join('');
   let h = it.sp ? spArt(it) : `<div class="art${it.hi ? ' hi' : ''}${it.cold ? ' cold' : ''}${hasPhoto(it, fi) ? ' photo' : ''}" data-art="${it.id}"><svg viewBox="0 0 100 100" aria-hidden="true">${artFor(it, fi)}</svg></div>`;
-  h += `<div class="head"><h3 class="nm">${esc(it[lg])}</h3><p class="alt-nm" lang="${other}" dir="${other === 'ar' ? 'rtl' : 'ltr'}">${esc(it[other])}</p>${tags.length ? `<p class="tags">${tags.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>`;
+  h += `<div class="head"><h3 class="nm">${nw(it[lg])}</h3><p class="alt-nm" lang="${other}" dir="${other === 'ar' ? 'rtl' : 'ltr'}">${nw(it[other])}</p>${it.inc ? `<p class="inc">${esc(it.inc[lg])}</p>` : ''}${tags.length ? `<p class="tags">${tags.map(x => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>`;
   h += `<div class="opts">${rows}</div>`;
   if (it.x) h += `<div class="xt"><button type="button" aria-pressed="${xon}" data-act="xtra" data-id="${it.id}"><svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v11M6.5 12h11"/></svg><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg><span>${esc(it.x[lg])}</span>${it.x.p ? `<small class="num">+${LBP(it.x.p)} ${esc(t('lbp'))}</small>` : ''}</button></div>`;
   if (it.flav) h += `<div class="fl" role="radiogroup" aria-label="${esc(t('flavor'))}">${it.flav.map((f,i) => `<button type="button" role="radio" aria-checked="${fi === i}" data-act="flav" data-id="${it.id}" data-i="${i}" style="--c:${f[2]}"><i></i>${esc(f[lg === 'en' ? 0 : 1])}</button>`).join('')}</div>`;
-  return `<article class="item${solo ? ' solo' : ''}${it.flav ? ' flav' : ''}${it.sp ? ' feature' : ''}" id="it-${it.id}">${h}</article>`;
+  return `<article class="item${solo ? ' solo' : ''}${it.combo ? ' combo' : ''}${it.flav ? ' flav' : ''}${it.sp ? ' feature' : ''}" id="it-${it.id}">${h}</article>`;
 }
 function renderMenu() {
   const lg = L(), other = lg === 'en' ? 'ar' : 'en';
@@ -485,7 +519,7 @@ function renderMenu() {
       ? `<p class="sec-jr"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wheat"/></svg><span><b>${esc(t('jreesh'))}</b> <span class="ltr num">+${LBP(JREESH)}</span> ${esc(t('lbp'))}<span class="how">${esc(t('jreeshHow'))}</span></span></p>` : '';
     const photo = ph ? `<figure class="sec-photo"><img src="../img/photos/${ph.f}-sm.jpg" srcset="../img/photos/${ph.f}-sm.jpg 600w, ../img/photos/${ph.f}.jpg 960w" sizes="(max-width:760px) 92vw, 440px" width="960" height="600" loading="lazy" alt="${esc(ph[lg])}"></figure>` : '';
     return `<section class="sec${ph ? ' has-photo' : ''}" id="sec-${s.id}" aria-labelledby="h-${s.id}">`
-      + `<header class="sec-head"><div class="sec-ttl"><h2 id="h-${s.id}">${esc(s[lg])}</h2><p class="alt" lang="${other}" dir="${other === 'ar' ? 'rtl' : 'ltr'}">${esc(s[other])}</p>${note ? `<p class="sec-note">${esc(note)}</p>` : ''}${jr}</div>${photo}</header>`
+      + `<header class="sec-head"><div class="sec-ttl"><h2 id="h-${s.id}">${esc(s[lg])}</h2><p class="alt" lang="${other}" dir="${other === 'ar' ? 'rtl' : 'ltr'}">${esc(s[other])}</p>${note ? `<p class="sec-note">${esc(note)}</p>` : ''}${s.id === 'combos' ? `<p class="sec-fine">${esc(COMBO_FINE[lg])}</p>` : ''}${jr}</div>${photo}</header>`
       + `<div class="items">${s.items.map(card).join('')}</div></section>`;
   }).join('');
   mountSprinkles();
@@ -505,7 +539,7 @@ const SW = {
   en: { label:'Search the menu', ph:'What are you craving?', clear:'Clear search', empty:'Nothing in the oven by that name.', hint:'Try cheese, zaatar, spinach or a section name.', reset:'See the whole menu', n:c => c === 1 ? '1 match' : `${c} matches` },
   ar: { label:'فتّش بالمنيو', ph:'شو مشتهي اليوم؟', clear:'امسح البحث', empty:'ما في شي بالفرن بهالاسم.', hint:'جرّب جبنة، زعتر، سبانخ أو اسم القسم.', reset:'شوف المنيو كلّه', n:c => `${c} نتيجة` }
 };
-const ALIAS = { nutella:'nutela nutella nutela chocolate choco nuts شوكولا شوكولاتة نوتيلا مكسرات', sweet:'sweet dessert حلو حلويات', thyme:'zaatar zatar zaatr زعتر', 'mj-open-thyme':'zaatar zatar', 'sh-zaatar':'zatar zaatr', 'box-thyme':'zaatar zatar', akawi:'akkawi akawe cheese جبنة', moajanat:'mo3ajanat pastries fatayer معجنات فطاير', lahme:'lahm lahem meat لحمة', 'lahme-ch':'lahm meat', keshek:'kishik keshk kechek', 'mj-open-kishik':'keshek keshk', 'sh-kishik':'keshek keshk kechek', 'box-kishik':'keshek keshk', 'mj-sanbousik':'sambousik sambousek', 'piece-cheese-sambousik':'sanbousik sambousek', 'mj-spinach':'fatayer sabanekh', 'mj-purslane':'fatayer bakle', 'mj-chard':'fatayer selek', 'mj-fresh-thyme':'zaatar akhdar fatayer', 'piece-fresh-thyme':'zaatar akhdar fatayer', 'piece-spinach':'fatayer sabanekh', sfiha:'sfeeha sfeha meat', 'mj-sfiha':'sfeeha sfeha meat', 'piece-sfiha':'sfeeha sfeha meat', soujouk:'sujuk sujok sausage', ayran:'laban ayran yogurt yoghurt لبن عيران', drinks:'drink soda juice water', cans:'cans can soda soft drink pepsi mirinda 7up غازية' };
+const ALIAS = { combos:'combo combos offer offers deal deals عرض عروض كومبو', 'combo-bf-2':'breakfast family فطور', 'combo-bf-3':'breakfast family فطور', 'combo-bf-4':'breakfast family فطور عيلة', 'combo-bf-8':'breakfast family party فطور عيلة عزيمة', 'combo-lunch-1':'lunch غدا', 'combo-lunch-2':'lunch غدا', 'combo-lunch-6':'lunch family party غدا عيلة', 'combo-office':'office work team مكتب شغل', 'combo-student':'student students university uni طالب طلاب جامعة نوتيلا nutella', nutella:'nutela nutella nutela chocolate choco nuts شوكولا شوكولاتة نوتيلا مكسرات', sweet:'sweet dessert حلو حلويات', thyme:'zaatar zatar zaatr زعتر', 'mj-open-thyme':'zaatar zatar', 'sh-zaatar':'zatar zaatr', 'box-thyme':'zaatar zatar', akawi:'akkawi akawe cheese جبنة', moajanat:'mo3ajanat pastries fatayer معجنات فطاير', lahme:'lahm lahem meat لحمة', 'lahme-ch':'lahm meat', keshek:'kishik keshk kechek', 'mj-open-kishik':'keshek keshk', 'sh-kishik':'keshek keshk kechek', 'box-kishik':'keshek keshk', 'mj-sanbousik':'sambousik sambousek', 'piece-cheese-sambousik':'sanbousik sambousek', 'mj-spinach':'fatayer sabanekh', 'mj-purslane':'fatayer bakle', 'mj-chard':'fatayer selek', 'mj-fresh-thyme':'zaatar akhdar fatayer', 'piece-fresh-thyme':'zaatar akhdar fatayer', 'piece-spinach':'fatayer sabanekh', sfiha:'sfeeha sfeha meat', 'mj-sfiha':'sfeeha sfeha meat', 'piece-sfiha':'sfeeha sfeha meat', soujouk:'sujuk sujok sausage', ayran:'laban ayran yogurt yoghurt لبن عيران', drinks:'drink soda juice water', cans:'cans can soda soft drink pepsi mirinda 7up غازية' };
 const norm = v => String(v).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[’'`]/g, '').replace(/3/g, 'a').trim();
 function filterMenu() {
   const W = SW[L()], q = norm(searchEl.value), terms = q.split(/\s+/).filter(Boolean);
@@ -574,7 +608,7 @@ function update() {
   $('#trayTotal').innerHTML = `${LBP(tot)}<small>${t('lbp')}</small>`;
   $('#trayOpen').setAttribute('aria-label', `${t('tray')}: ${T[lg].items(c)}, ${LBP(tot)} ${t('lbp')}`);
   $('#placeBtn').disabled = !c;
-  const tp = $('#trayPromo'); tp.hidden = !(c && AJ.promo.on()); tp.textContent = t('promoTag');
+  const tp = $('#trayPromo'); tp.hidden = !(c && AJ.promo.on() && promoBase() > 0); tp.textContent = t('promoTag');
   renderChip();
   // heat
   const h = Math.min(c, 10) / 10;
@@ -804,7 +838,7 @@ function renderChit() {
     return `<div class="line"><span class="q">${l.q}×</span><div class="ln"><span class="n">${esc(lineName(l))}</span>${unit(l) ? `<span class="sub">${LBP(unit(l))} ${t('lbp')} ${t('each')}</span>` : ''}</div><b class="lt">${unit(l) ? LBP(unit(l)*l.q) : esc(t('free'))}</b><div class="ops">${jr}<div class="step"><button type="button" data-step="-1" data-i="${i}" aria-label="−">−</button><span>${l.q}</span><button type="button" data-step="1" data-i="${i}" aria-label="+">+</button></div></div></div>`;
   }).join('');
   $('#totVal').innerHTML = `${LBP(total())}<small>${t('lbp')}</small>`;
-  const tp = $('#totPromo'), pOn = AJ.promo.on() && total() > 0;
+  const tp = $('#totPromo'), pOn = AJ.promo.on() && promoBase() > 0;
   tp.hidden = !pOn;
   if (pOn) tp.innerHTML = `<span>${esc(t('promoRow'))}</span><b>${LBP(promoTotal())}<small>${t('lbp')}</small></b>`;
   const cb = $('#clearBtn'); cb.textContent = cb.classList.contains('armed') ? t('clearConfirm') : t('clear'); cb.disabled = !state.tray.length;
@@ -894,7 +928,7 @@ function renderForm() {
 // The total on the form: 15% off once Delivery is picked during happy hour, a nudge while Pickup is picked.
 // form.dataset.sawPromo remembers that the customer was shown the discount, so it never disappears silently (see submit).
 function renderRecap(ended = false) {
-  const lg = L(), tot = total(), on = AJ.promo.on() && tot > 0, disc = on && form.elements.type.value === 'delivery';
+  const lg = L(), tot = total(), on = AJ.promo.on() && promoBase() > 0, disc = on && form.elements.type.value === 'delivery';
   $('#recapTotal').innerHTML = disc ? `<s class="was num">${LBP(tot)}</s> ${LBP(promoTotal())}<small>${t('lbp')}</small>` : `${LBP(tot)}<small>${t('lbp')}</small>`;
   if (form.dataset.sawPromo === '1' && !disc && !AJ.promo.on()) ended = true;
   form.dataset.sawPromo = disc ? '1' : '';
@@ -903,7 +937,7 @@ function renderRecap(ended = false) {
   pn.classList.toggle('on', disc);
   pn.classList.toggle('ended', ended);
   if (ended) pn.textContent = t('promoEnded');
-  else if (disc) pn.textContent = t('promoApplied');
+  else if (disc) pn.textContent = t(hasCombo() ? 'promoAppliedCombo' : 'promoApplied');
   else if (on) pn.innerHTML = `<span>${esc(T[lg].promoNudge(LBP(tot - promoTotal())))}</span> <button type="button" class="promo-switch" data-promo-switch>${esc(t('switchDelivery'))}</button>`;
 }
 $('#promoNote').addEventListener('click', e => {
@@ -987,7 +1021,7 @@ form.addEventListener('submit', async e => {
     type: d.type, name: d.name, phone: d.phone,
     address: d.type === 'delivery' ? d.address : '', time: d.type === 'pickup' ? d.time : '',
     note: d.note, lang: L(), website: d.website,
-    items: state.tray.map(l => ({ name: lineName(l, 'en'), qty: l.q })),   // English names for the kitchen, no prices
+    items: state.tray.map(l => ({ name: lineName(l, 'en') + (d.promo && ITEMS[l.id].combo ? ' (combo, full price: no 15%)' : ''), qty: l.q })),   // English names for the kitchen, no prices
     promo: d.promo ? AJ.promo.code : ''   // the Sheet checks this against its own clock
   };
   // Same order sent again (a retry after a timeout or a dropped connection) keeps the same reference,
